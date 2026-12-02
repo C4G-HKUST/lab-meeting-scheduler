@@ -1,101 +1,45 @@
 /**
- * Date utility functions for weekly meeting scheduling
+ * Display helpers only. The app no longer generates or assigns meeting dates.
  */
 
-/**
- * Get the next Wednesday on or after a given date
- */
-export function getNextWednesday(fromDate = new Date()) {
-  const date = new Date(fromDate)
-  const day = date.getDay()
-  const diff = (3 - day + 7) % 7 // 3 = Wednesday
-  date.setDate(date.getDate() + diff)
-  return date
-}
-
-/**
- * Get all Wednesdays between two dates
- */
-export function getWednesdays(startDate, count = 20) {
-  const dates = []
-  const current = getNextWednesday(new Date(startDate))
-  for (let i = 0; i < count; i++) {
-    dates.push(new Date(current))
-    current.setDate(current.getDate() + 7)
-  }
-  return dates
-}
-
-/**
- * Format a date as YYYY-MM-DD
- */
-export function formatDate(date) {
+/** Local YYYY-MM-DD (avoids the UTC shift of toISOString). */
+export function formatDate(date = new Date()) {
   const d = new Date(date)
-  return d.toISOString().split('T')[0]
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/**
- * Format a date for display (e.g., "May 21, 2026")
- */
-export function formatDateDisplay(date) {
-  const d = new Date(date)
-  return d.toLocaleDateString('en-US', {
+/** e.g. "May 27, 2026" */
+export function formatDateDisplay(value) {
+  if (!value) return '—'
+  return new Date(value).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   })
 }
 
-/**
- * Format a date as short display (e.g., "May 21")
- */
-export function formatDateShort(date) {
-  const d = new Date(date)
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  })
+/** e.g. "Dec 2, 2026 · 15:25" */
+export function formatDateTime(value) {
+  if (!value) return '—'
+  const d = new Date(value)
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · ${d.toLocaleTimeString(
+    'en-US',
+    { hour: '2-digit', minute: '2-digit', hour12: false }
+  )}`
 }
 
-/**
- * Check if a date is today
- */
-export function isToday(date) {
-  const d = new Date(date)
-  const today = new Date()
-  return formatDate(d) === formatDate(today)
-}
-
-/**
- * Check if a date is in the past
- */
-export function isPast(date) {
-  const d = new Date(date)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return d < today
-}
-
-/**
- * Check if a date is this week
- */
-export function isThisWeek(date) {
-  const d = new Date(date)
-  const today = new Date()
-  const startOfWeek = new Date(today)
-  startOfWeek.setDate(today.getDate() - today.getDay())
-  startOfWeek.setHours(0, 0, 0, 0)
-  const endOfWeek = new Date(startOfWeek)
-  endOfWeek.setDate(startOfWeek.getDate() + 7)
-  return d >= startOfWeek && d < endOfWeek
-}
-
-/**
- * Get the week number of a date relative to a start date
- */
-export function getWeekNumber(date, startDate) {
-  const d = new Date(date)
-  const s = new Date(startDate)
-  const diff = d - s
-  return Math.floor(diff / (7 * 24 * 60 * 60 * 1000))
+/** Compact relative label used in the activity feed. */
+export function relativeTime(value) {
+  if (!value) return ''
+  const diff = Date.now() - new Date(value).getTime()
+  const minutes = Math.round(diff / 60000)
+  if (!Number.isFinite(minutes)) return ''
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.round(hours / 24)
+  if (days < 30) return `${days} d ago`
+  return formatDateDisplay(value)
 }

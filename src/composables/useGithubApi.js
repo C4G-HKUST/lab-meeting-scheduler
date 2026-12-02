@@ -5,6 +5,8 @@ import { Octokit } from '@octokit/rest'
  */
 
 // Repository configuration - change these to match your repo
+// The GitHub repository slug is unchanged even though the app is now called
+// "group meeting" — renaming the repo would break the Pages URL and the API.
 const REPO_OWNER = 'C4G-HKUST'
 const REPO_NAME = 'lab-meeting-scheduler'
 const BRANCH = 'main'
@@ -28,6 +30,25 @@ export function getOctokit() {
   return octokitInstance
 }
 
+/** Drop the authenticated client on logout (otherwise writes stay enabled). */
+export function clearOctokit() {
+  octokitInstance = null
+}
+
+/** UTF-8 safe base64 helpers (atob/btoa are latin1-only). */
+function encodeBase64(text) {
+  const bytes = new TextEncoder().encode(text)
+  let binary = ''
+  bytes.forEach((b) => { binary += String.fromCharCode(b) })
+  return btoa(binary)
+}
+
+function decodeBase64(base64) {
+  const binary = atob(base64.replace(/\s/g, ''))
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  return new TextDecoder().decode(bytes)
+}
+
 /**
  * Read a file via raw.githubusercontent.com (no rate limit, no auth needed)
  * Note: has ~5 min CDN cache, so may return stale data after commits
@@ -49,7 +70,7 @@ async function readFileApi(path) {
     path,
   })
   return {
-    content: atob(response.data.content),
+    content: decodeBase64(response.data.content),
     sha: response.data.sha,
   }
 }
@@ -124,7 +145,7 @@ export async function writeFile(path, content, sha, message) {
     repo: REPO_NAME,
     path,
     message,
-    content: btoa(unescape(encodeURIComponent(content))),
+    content: encodeBase64(content),
     sha,
   })
   return response.data.content.sha

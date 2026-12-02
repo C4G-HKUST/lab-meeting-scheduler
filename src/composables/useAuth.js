@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { decrypt } from './useCrypto'
-import { readEncryptedToken, initOctokit } from './useGithubApi'
+import { readEncryptedToken, initOctokit, clearOctokit } from './useGithubApi'
 
 const isAuthenticated = ref(false)
 const authError = ref('')
@@ -26,8 +26,8 @@ export function useAuth() {
       initOctokit(token)
 
       // Store in sessionStorage so user doesn't have to re-enter on page reload
-      sessionStorage.setItem('lab_meeting_auth', 'true')
-      sessionStorage.setItem('lab_meeting_token', token)
+      sessionStorage.setItem('group_meeting_auth', 'true')
+      sessionStorage.setItem('group_meeting_token', token)
 
       isAuthenticated.value = true
       return true
@@ -42,8 +42,8 @@ export function useAuth() {
    * Try to restore session from sessionStorage
    */
   function restoreSession() {
-    const stored = sessionStorage.getItem('lab_meeting_auth')
-    const token = sessionStorage.getItem('lab_meeting_token')
+    const stored = sessionStorage.getItem('group_meeting_auth')
+    const token = sessionStorage.getItem('group_meeting_token')
     if (stored === 'true' && token) {
       initOctokit(token)
       isAuthenticated.value = true
@@ -56,8 +56,9 @@ export function useAuth() {
    * Logout - clear session
    */
   function logout() {
-    sessionStorage.removeItem('lab_meeting_auth')
-    sessionStorage.removeItem('lab_meeting_token')
+    sessionStorage.removeItem('group_meeting_auth')
+    sessionStorage.removeItem('group_meeting_token')
+    clearOctokit()
     isAuthenticated.value = false
   }
 

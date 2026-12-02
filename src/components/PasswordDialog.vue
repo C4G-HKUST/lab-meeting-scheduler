@@ -42,7 +42,7 @@ async function handleSubmit() {
         </button>
       </div>
       <p class="text-sm text-gray-600 mb-4">
-        Enter the shared lab password to make changes.
+        Enter the shared group password to make changes.
       </p>
       <form @submit.prevent="handleSubmit">
         <input

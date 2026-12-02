@@ -10,7 +10,7 @@
  *   node scripts/encrypt-token.js
  *
  * You will be prompted to enter:
- *   1. The shared password (used by lab members to authenticate)
+ *   1. The shared password (used by group members to authenticate)
  *   2. The GitHub Fine-grained PAT (with Contents: read/write permission for this repo only)
  */
 
@@ -23,6 +23,9 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+// DO NOT change this salt: it is the KDF input used for the existing
+// data/token.enc. Renaming it would make every deployed client unable to
+// decrypt the stored PAT, even though the app is now called "group meeting".
 const SALT = Buffer.from('lab-meeting-scheduler-salt-v1')
 const IV_LENGTH = 12
 
@@ -56,7 +59,7 @@ async function main() {
     output: process.stdout,
   })
 
-  console.log('=== Lab Meeting Scheduler - Token Encryption ===\n')
+  console.log('=== Group Meeting Rotation - Token Encryption ===\n')
   console.log('This script encrypts your GitHub PAT with the shared password.')
   console.log('The encrypted token will be saved to data/token.enc\n')
 
@@ -86,7 +89,7 @@ async function main() {
   console.log(`\nToken encrypted and saved to: ${outputPath}`)
   console.log('\nNext steps:')
   console.log('1. Commit and push data/token.enc to your repository')
-  console.log('2. Share the password with lab members')
+  console.log('2. Share the password with group members')
   console.log('3. NEVER commit the raw token to the repository')
 
   rl.close()

@@ -1,131 +1,67 @@
 /**
- * Auto-rotation logic for generating meeting schedules
- */
-
-import { getWednesdays, formatDate } from './dateUtils.js'
-
-/**
- * Generate a schedule based on the rotation list and existing data
+ * Rotation queue helpers.
  *
- * @param {Object} scheduleData - The full schedule data object
- * @param {number} weeksAhead - How many weeks ahead to generate
- * @returns {Array} - Array of schedule entries (merged existing + generated)
+ * There is no calendar in this model. Who presents next is derived from a single
+ * pointer (state.currentIndex) into the fixed `rotation` array. Pausing freezes
+ * the pointer; advancing moves it by exactly one position.
  */
-export function generateSchedule(scheduleData, weeksAhead = 20) {
-  const { settings, members, rotation, schedule, skippedDates = [] } = scheduleData
 
-  // Get all meeting dates
-  const startDate = settings.startDate || formatDate(new Date())
-  const meetingDates = getWednesdays(startDate, weeksAhead + schedule.length)
+/** Keep an index inside [0, length). */
+export function normalizeIndex(index, length) {
+  if (!length) return 0
+  return ((index % length) + length) % length
+}
 
-  // Create a map of existing schedule entries by date
-  const existingMap = new Map()
-  schedule.forEach(entry => {
-    existingMap.set(entry.date, entry)
-  })
+/** Move one step forward and report whether the queue wrapped to a new round. */
+export function advanceIndex(index, length) {
+  const next = normalizeIndex(index + 1, length)
+  return { index: next, wrapped: length > 0 && index === length - 1 }
+}
 
-  // Create a member lookup
-  const memberMap = new Map()
-  members.forEach(m => memberMap.set(m.id, m))
+/** Resolve a member id at a given position in the rotation. */
+export function memberIdAt(rotation, index) {
+  if (!rotation.length) return null
+  return rotation[normalizeIndex(index, rotation.length)]
+}
 
-  // Generate the full schedule
-  const fullSchedule = []
-  let rotationIndex = 0
-
-  // Determine where we left off in the rotation
-  // Count completed/upcoming entries to find current rotation position
-  const manualEntries = new Set()
-  schedule.forEach(entry => {
-    if (entry.presenterId) {
-      manualEntries.add(entry.date)
-    }
-  })
-
-  for (const date of meetingDates) {
-    const dateStr = formatDate(date)
-
-    // Check if this date is skipped
-    if (skippedDates.includes(dateStr)) {
-      fullSchedule.push({
-        date: dateStr,
-        presenterId: null,
-        status: 'skipped',
-        title: '',
-        files: [],
-      })
-      continue
-    }
-
-    // Check if there's an existing entry for this date
-    if (existingMap.has(dateStr)) {
-      fullSchedule.push(existingMap.get(dateStr))
-      // Advance rotation if this was a scheduled presentation
-      const entry = existingMap.get(dateStr)
-      if (entry.presenterId && entry.status !== 'skipped') {
-        // Find this presenter in rotation and advance past them
-        const idx = rotation.indexOf(entry.presenterId)
-        if (idx !== -1) {
-          rotationIndex = (idx + 1) % rotation.length
-        }
-      }
-      continue
-    }
-
-    // Generate a new entry from rotation
-    if (rotation.length > 0) {
-      const presenterId = rotation[rotationIndex % rotation.length]
-      fullSchedule.push({
-        date: dateStr,
-        presenterId,
-        status: 'upcoming',
-        title: '',
-        files: [],
-      })
-      rotationIndex = (rotationIndex + 1) % rotation.length
-    }
-  }
-
-  return fullSchedule
+/** Human readable name, falling back to the raw id (never to an invented value). */
+export function memberName(members, id) {
+  const found = members.find((m) => m.id === id)
+  return found ? found.name : id || 'Unassigned'
 }
 
 /**
- * Swap two schedule entries by their dates
+ * Build the queue view used by the UI.
+ *
+ * "Earlier in queue" is derived purely from the pointer position — it says
+ * where a member sits relative to the current turn, not that a talk was
+ * recorded. That distinction matters when the pointer is calibrated by hand
+ * after a stretch of unrecorded meetings.
  */
-export function swapEntries(schedule, date1, date2) {
-  const idx1 = schedule.findIndex(e => e.date === date1)
-  const idx2 = schedule.findIndex(e => e.date === date2)
-  if (idx1 === -1 || idx2 === -1) return schedule
+export function buildQueue(members, rotation, state) {
+  const current = normalizeIndex(state.currentIndex, rotation.length)
+  const next = rotation.length ? advanceIndex(current, rotation.length).index : 0
 
-  const newSchedule = [...schedule]
-  // Swap presenters and titles (keep dates and files)
-  const temp = {
-    presenterId: newSchedule[idx1].presenterId,
-    title: newSchedule[idx1].title,
-  }
-  newSchedule[idx1].presenterId = newSchedule[idx2].presenterId
-  newSchedule[idx1].title = newSchedule[idx2].title
-  newSchedule[idx2].presenterId = temp.presenterId
-  newSchedule[idx2].title = temp.title
-
-  return newSchedule
+  return rotation.map((id, index) => ({
+    id,
+    index,
+    position: index + 1,
+    name: memberName(members, id),
+    isCurrent: index === current,
+    isNext: rotation.length > 1 && index === next,
+    isEarlier: index < current,
+  }))
 }
 
-/**
- * Insert a new member into the rotation at a specific position
- */
-export function insertIntoRotation(rotation, memberId, position) {
-  const newRotation = [...rotation]
-  if (position === undefined || position >= newRotation.length) {
-    newRotation.push(memberId)
-  } else {
-    newRotation.splice(position, 0, memberId)
-  }
-  return newRotation
-}
-
-/**
- * Remove a member from the rotation
- */
-export function removeFromRotation(rotation, memberId) {
-  return rotation.filter(id => id !== memberId)
+/** Short label used in the activity feed. */
+export function activityLabel(type) {
+  return {
+    completed: 'Presentation finished',
+    skipped: 'Turn skipped',
+    pause: 'Meetings paused',
+    resume: 'Meetings resumed',
+    calibrate: 'Pointer recalibrated',
+    membership: 'Member added',
+    undo: 'Last action undone',
+  }[type] || type
 }

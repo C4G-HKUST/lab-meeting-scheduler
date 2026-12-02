@@ -1,8 +1,7 @@
 {
   "settings": {
-    "meetingDay": "wednesday",
-    "startDate": "2026-05-21",
-    "title": "C4G Lab Meeting"
+    "title": "C4G Group Meeting",
+    "meetingDay": "wednesday"
   },
   "members": [
     {
@@ -43,6 +42,11 @@
     {
       "id": "bo_yang",
       "name": "Bo Yang",
+      "email": ""
+    },
+    {
+      "id": "tianlin_pan",
+      "name": "Tianlin Pan",
       "email": ""
     },
     {
@@ -108,18 +112,51 @@
     "huaqiu_li",
     "zhizhou_zhong",
     "zixuan_ye",
-    "bo_yang"
+    "bo_yang",
+    "tianlin_pan"
   ],
-  "schedule": [
+  "state": {
+    "status": "active",
+    "currentIndex": 16,
+    "round": 1,
+    "pausedAt": null,
+    "pauseReason": "",
+    "updatedAt": "2026-12-02T00:00:00.000Z",
+    "updatedBy": "manual-calibration"
+  },
+  "history": [
     {
-      "date": "2026-05-27",
+      "id": "migrated-2026-05-27",
+      "at": "2026-05-27T00:00:00.000Z",
+      "type": "completed",
+      "memberId": "yatian_wang",
+      "index": 0,
+      "round": 1,
+      "note": "Migrated from the v1 schedule: presentation on 2026-05-27.",
+      "title": "",
+      "files": [
+        "slides/2026-05-27_yatian-wang.pdf"
+      ]
+    },
+    {
+      "id": "calibrate-2026-12-02",
+      "at": "2026-12-02T00:00:00.000Z",
+      "type": "calibrate",
+      "memberId": "bo_yang",
+      "index": 16,
+      "round": 1,
+      "note": "Pointer set to Bo Yang for the next meeting. Tianlin Pan added directly after Bo Yang. Sessions between the last recorded talk and now were not tracked in the repository."
+    }
+  ],
+  "presentations": [
+    {
+      "id": "migrated-2026-05-27",
       "presenterId": "yatian_wang",
-      "status": "completed",
+      "presentedAt": "2026-05-27",
       "title": "",
       "files": [
         "slides/2026-05-27_yatian-wang.pdf"
       ]
     }
-  ],
-  "skippedDates": []
+  ]
 }

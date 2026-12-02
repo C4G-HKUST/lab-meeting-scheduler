@@ -2,6 +2,8 @@
  * AES-256-GCM encryption/decryption using Web Crypto API
  */
 
+// KDF salt for the existing data/token.enc. Keep it byte-for-byte identical:
+// changing it would break decryption of the deployed shared password / PAT.
 const SALT = new TextEncoder().encode('lab-meeting-scheduler-salt-v1')
 const IV_LENGTH = 12
 
